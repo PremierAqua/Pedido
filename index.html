@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pedidos a Domicilio | Premier Aqua</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="brand">
+            <div class="brand-logo" aria-label="Logo de Premier Aqua">
+                <img src="Aqua.jpg" alt="Premier Aqua">
+            </div>
+            <div class="brand-text">
+                <h1>Premier Aqua</h1>
+                <p>Selecciona tu pedido y recíbelo en la puerta de tu casa</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="section-title">1. Elige tus productos</div>
+
+        <!-- Producto 1: Garrafón -->
+        <div class="product-card">
+            <div class="product-info">
+                <h3>Garrafón de Agua</h3>
+                <span>Recarga De Envase 20L • <strong id="label-precio-garrafon">Q10.00</strong></span>
+            </div>
+            <div class="counter">
+                <button type="button" onclick="updateQty('garrafon', -1)">−</button>
+                <span id="qty-garrafon">0</span>
+                <button type="button" onclick="updateQty('garrafon', 1)">+</button>
+            </div>
+        </div>
+
+        <!-- Producto 2: Bolsas -->
+        <div class="product-card">
+            <div class="product-info">
+                <h3>Bolsas con Agua</h3>
+                <span>Fardo / Paquete • <strong id="label-precio-bolsas">Q5.00</strong></span>
+            </div>
+            <div class="counter">
+                <button type="button" onclick="updateQty('bolsas', -1)">−</button>
+                <span id="qty-bolsas">0</span>
+                <button type="button" onclick="updateQty('bolsas', 1)">+</button>
+            </div>
+        </div>
+
+        <!-- Resumen de Total -->
+        <div class="total-box">
+            <span>Total a pagar:</span>
+            <strong id="total-pagar">Q0.00</strong>
+        </div>
+
+        <div class="section-title section-spacing">2. Datos de entrega</div>
+
+        <div class="form-group form-group-compact">
+            <label for="nombre">Tu Nombre</label>
+            <input type="text" id="nombre" class="form-control" placeholder="Ej. Juan Pérez">
+        </div>
+
+        <div class="form-group">
+            <label for="direccion">Dirección / Referencias</label>
+            <textarea id="direccion" class="form-control" placeholder="Escribe tu dirección exacta, color de casa o referencias para el repartidor..."></textarea>
+            
+            <button type="button" class="btn-gps" onclick="obtenerUbicacion()">
+                Adjuntar mi ubicación GPS actual
+            </button>
+            <div id="gps-status" class="gps-status">Opcional: facilita que el repartidor llegue rápido</div>
+        </div>
+
+        <div id="error-msg" class="error-msg"></div>
+
+        <button type="button" class="btn-whatsapp" onclick="enviarPedido()">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+            </svg>
+            Enviar Pedido por WhatsApp
+        </button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // CONFIGURA AQUÍ TUS PRECIOS EN QUETZALES
+    // ==========================================
+    const precios = {
+        garrafon: 15.00,
+        bolsas: 12.00
+    };
+
+    const pedido = {
+        garrafon: 0,
+        bolsas: 0
+    };
+    let ubicacionLink = "";
+
+    // Mostrar los precios configurados en las tarjetas al cargar la página
+    document.getElementById('label-precio-garrafon').innerText = `Q${precios.garrafon.toFixed(2)}`;
+    document.getElementById('label-precio-bolsas').innerText = `Q${precios.bolsas.toFixed(2)}`;
+
+    function updateQty(producto, cambio) {
+        if (pedido[producto] + cambio >= 0) {
+            pedido[producto] += cambio;
+            document.getElementById(`qty-${producto}`).innerText = pedido[producto];
+            calcularTotal();
+            ocultarError();
+        }
+    }
+
+    function calcularTotal() {
+        const total = (pedido.garrafon * precios.garrafon) + (pedido.bolsas * precios.bolsas);
+        document.getElementById('total-pagar').innerText = `Q${total.toFixed(2)}`;
+        return total;
+    }
+
+    function obtenerUbicacion() {
+        const statusEl = document.getElementById('gps-status');
+        
+        if (!navigator.geolocation) {
+            statusEl.innerText = "Tu navegador no soporta GPS. Escribe tu dirección arriba.";
+            return;
+        }
+
+        statusEl.innerText = "Obteniendo ubicación...";
+        statusEl.className = "gps-status";
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                ubicacionLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                statusEl.innerText = "Ubicación GPS adjuntada correctamente";
+                statusEl.className = "gps-status gps-success";
+            },
+            (error) => {
+                statusEl.innerText = "No se pudo obtener el GPS. Asegúrate de dar permiso o escribe tu dirección.";
+                statusEl.className = "gps-status";
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    }
+
+    function mostrarError(mensaje) {
+        const errorEl = document.getElementById('error-msg');
+        errorEl.innerText = mensaje;
+        errorEl.style.display = 'block';
+    }
+
+    function ocultarError() {
+        document.getElementById('error-msg').style.display = 'none';
+    }
+
+    function enviarPedido() {
+        const nombre = document.getElementById('nombre').value.trim();
+        const direccion = document.getElementById('direccion').value.trim();
+
+        if (pedido.garrafon === 0 && pedido.bolsas === 0) {
+            mostrarError("Por favor, selecciona al menos 1 garrafón o 1 bolsa.");
+            return;
+        }
+
+        if (!nombre) {
+            mostrarError("Por favor, ingresa tu nombre.");
+            return;
+        }
+
+        if (!direccion && !ubicacionLink) {
+            mostrarError("Ingresa tu dirección o adjunta tu ubicación GPS.");
+            return;
+        }
+
+        ocultarError();
+
+        const total = calcularTotal();
+
+        const lineasMensaje = [
+            "*PEDIDO A DOMICILIO*",
+            "",
+            "*DATOS DEL CLIENTE*",
+            `Nombre: ${nombre}`,
+            "",
+            "*DETALLE DEL PEDIDO*"
+        ];
+
+        if (pedido.garrafon > 0) {
+            const subGarrafon = (pedido.garrafon * precios.garrafon).toFixed(2);
+            lineasMensaje.push(
+                `- ${pedido.garrafon} x Garrafón de agua (Q${precios.garrafon.toFixed(2)} c/u): Q${subGarrafon}`
+            );
+        }
+        if (pedido.bolsas > 0) {
+            const subBolsas = (pedido.bolsas * precios.bolsas).toFixed(2);
+            lineasMensaje.push(
+                `- ${pedido.bolsas} x Fardo de bolsas con agua (Q${precios.bolsas.toFixed(2)} c/u): Q${subBolsas}`
+            );
+        }
+
+        lineasMensaje.push(
+            "",
+            `*TOTAL A PAGAR: Q${total.toFixed(2)}*`,
+            "",
+            "*DATOS DE ENTREGA*"
+        );
+        if (direccion) {
+            lineasMensaje.push(`Dirección: ${direccion}`);
+        }
+        if (ubicacionLink) {
+            lineasMensaje.push(`Ubicación GPS: ${ubicacionLink}`);
+        }
+        lineasMensaje.push("", "Por favor, confirma la recepción y el tiempo estimado de entrega.");
+
+        const mensaje = lineasMensaje.join("\n");
+
+        const telefono = "50230722633";
+        const urlWhatsApp = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+
+        window.open(urlWhatsApp, '_blank');
+    }
+</script>
+
+</body>
+</html>
